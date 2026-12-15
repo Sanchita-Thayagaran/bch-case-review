@@ -19,7 +19,7 @@
     <strong>Case Review</strong>
     {% if user.is_authenticated %}
       <nav>
-        <a href="/accounts/profile/">{{ user.get_full_name|default:user.username }}</a>
+        <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
         <a href="{% url 'case_list' %}">My cases</a>
         <form method="post" action="{% url 'logout' %}" style="display:inline">
           {% csrf_token %}

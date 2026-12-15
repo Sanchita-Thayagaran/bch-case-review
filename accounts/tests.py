@@ -49,3 +49,28 @@ class AuthAndProfileTests(TestCase):
         self.assertContains(response, "alice@example.com")
         self.assertContains(response, "Radiologist")
         self.assertContains(response, "Alice")
+
+class ProfileSecurityTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="carol", password="pass-12345", role="Radiologist"
+        )
+        self.client.force_login(self.user)
+
+    def test_profile_post_cannot_change_admin_fields(self):
+        self.client.post(reverse("profile"), {
+            "first_name": "Carol",
+            "last_name": "Test",
+            "is_staff": "on",
+            "is_superuser": "on",
+            "role": "Admin",
+        })
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Carol")
+        self.assertFalse(self.user.is_staff)
+        self.assertFalse(self.user.is_superuser)
+        self.assertEqual(self.user.role, "Radiologist")
+
+    def test_admin_is_closed_to_non_staff(self):
+        response = self.client.get("/admin/")
+        self.assertEqual(response.status_code, 302)

@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.core.management.base import CommandError
 
 from cases.models import Case
 
-
+@override_settings(DEBUG=True)
 class SeedDemoTests(TestCase):
     def test_creates_two_users_and_five_cases(self):
         call_command("seed_demo")
@@ -27,6 +28,11 @@ class SeedDemoTests(TestCase):
         alice = get_user_model().objects.get(username="alice")
         self.assertNotEqual(alice.password, "demo-pass-123")
         self.assertTrue(alice.check_password("demo-pass-123"))
+
+class SeedDemoGuardTests(TestCase):
+    def test_refuses_to_run_when_debug_off(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo")
 
 class CaseListTests(TestCase):
     def setUp(self):
@@ -69,3 +75,9 @@ class CaseDetailTests(TestCase):
         self.client.force_login(self.alice)
         response = self.client.get(reverse("case_detail", args=[self.bob_case.pk]))
         self.assertEqual(response.status_code, 404)
+
+class CaseDetailLoggedOutTests(TestCase):
+    def test_missing_case_redirects_to_login(self):
+        url = reverse("case_detail", args=[9999])
+        response = self.client.get(url)
+        self.assertRedirects(response, f"{reverse('login')}?next={url}")       
