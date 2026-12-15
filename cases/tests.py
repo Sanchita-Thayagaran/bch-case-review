@@ -81,3 +81,14 @@ class CaseDetailLoggedOutTests(TestCase):
         url = reverse("case_detail", args=[9999])
         response = self.client.get(url)
         self.assertRedirects(response, f"{reverse('login')}?next={url}")       
+
+
+class CaseViewerTests(TestCase):
+    def test_case_page_has_viewer_and_reset_button(self):
+        user = get_user_model().objects.create_user(username="dana", password="pass-12345")
+        case = Case.objects.create(owner=user, patient_name="Test Kid", mrn="MRN-9001", age=10)
+        self.client.login(username="dana", password="pass-12345")
+        response = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertContains(response, 'id="viewer"')
+        self.assertContains(response, "/static/models/knee/")
+        self.assertContains(response, 'id="reset-view"')
