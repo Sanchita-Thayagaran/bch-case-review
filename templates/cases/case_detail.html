@@ -1,10 +1,23 @@
-{% extends "base.html"%}
+{% extends "base.html" %}
+{% load static %}
 {% block content %}
-<h1> {{case.patient_name}}</h1>
+<h1>{{ case.patient_name }}</h1>
 <p>Patient ID: {{ case.mrn }}</p>
-<p>Age: {{case.age}}</p>
-<p> Status: {{ case.get_status_display }}</p>
-<div id ="viewer"> 3D viewer goes here (#7)</div>
+<p>Age: {{ case.age }}</p>
+<p>Status: {{ case.get_status_display }}</p>
 
-<p><a href="{% url 'case_list'%}">Back to my cases</a></p>
+<div id="viewer" data-model-url="{% static 'models/knee/' %}"></div>
+<button type="button" id="reset-view">Reset view</button>
+
+<p><a href="{% url 'case_list' %}">Back to my cases</a></p>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "{% static 'vendor/three.module.min.js' %}",
+    "three/addons/": "{% static 'vendor/addons/' %}"
+  }
+}
+</script>
+<script type = "module" src = "{% static 'js/viewer.js' %}"></script>
 {% endblock %}
