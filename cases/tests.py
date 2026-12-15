@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
+from django.urls import reverse
 
 from cases.models import Case
 
@@ -26,3 +27,21 @@ class SeedDemoTests(TestCase):
         alice = get_user_model().objects.get(username="alice")
         self.assertNotEqual(alice.password, "demo-pass-123")
         self.assertTrue(alice.check_password("demo-pass-123"))
+
+class CaseListTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.alice = User.objects.create_user(username="alice", password="demo-pass-123")
+        self.bob = User.objects.create_user(username="bob", password="demo-pass-123")
+        Case.objects.create(owner=self.alice, patient_name="Ann Lee", mrn="MRN-1001", age=34)
+        Case.objects.create(owner=self.bob, patient_name="Ben Cho", mrn="MRN-2001", age=51)
+
+    def test_case_list_needs_login(self):
+        response = self.client.get(reverse("case_list"))
+        self.assertRedirects(response, "/accounts/login/?next=/")
+
+    def test_user_sees_only_own_cases(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("case_list"))
+        self.assertContains(response, "MRN-1001")
+        self.assertNotContains(response, "MRN-2001")
