@@ -106,6 +106,65 @@ document.getElementById("reset-view").addEventListener("click", () => {
   controls.update();
 });
 
+const partsBox = document.getElementById("parts");
+knee.children.forEach((part) => {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = true;
+  box.addEventListener("change", () => {
+    part.visible = box.checked;
+  });
+  label.append(box, " " + part.name + " ");
+  partsBox.append(label);
+});
+
+const opacity = document.getElementById("opacity");
+opacity.addEventListener("input", () => {
+  const value = opacity.value / 100;
+  knee.traverse((child) => {
+    if (child.isMesh) {
+      child.material.opacity = value;
+      child.material.depthWrite = value === 1;
+    }
+  });
+});
+
+const markers = new THREE.Group();
+scene.add(markers);
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const markerMode = document.getElementById("marker-mode");
+let downX = 0;
+let downY = 0;
+
+renderer.domElement.addEventListener("pointerdown", (event) => {
+  downX = event.clientX;
+  downY = event.clientY;
+});
+
+renderer.domElement.addEventListener("pointerup", (event) => {
+  if (!markerMode.checked) return;
+  if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const visibleParts = knee.children.filter((part) => part.visible);
+  const hits = raycaster.intersectObjects(visibleParts, true);
+  if (hits.length === 0) return;
+  const marker = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 16, 16),
+    new THREE.MeshStandardMaterial({ color: 0xe53935 })
+  );
+  marker.position.copy(hits[0].point);
+  markers.add(marker);
+});
+
+document.getElementById("clear-markers").addEventListener("click", () => {
+  markers.clear();
+});
+
 window.addEventListener("resize", () => {
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
