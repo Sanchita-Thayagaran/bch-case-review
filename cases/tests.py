@@ -75,3 +75,9 @@ class CaseDetailTests(TestCase):
         self.client.force_login(self.alice)
         response = self.client.get(reverse("case_detail", args=[self.bob_case.pk]))
         self.assertEqual(response.status_code, 404)
+
+class CaseDetailLoggedOutTests(TestCase):
+    def test_missing_case_redirects_to_login(self):
+        url = reverse("case_detail", args=[9999])
+        response = self.client.get(url)
+        self.assertRedirects(response, f"{reverse('login')}?next={url}")       
