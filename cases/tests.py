@@ -3,6 +3,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.core.management.base import CommandError
+from django.contrib.staticfiles import finders
+import re
 
 from cases.models import Case
 
@@ -102,3 +104,32 @@ class CaseViewerTests(TestCase):
         self.assertContains(response, 'id="opacity"')
         self.assertContains(response, 'id="marker-mode"')
         self.assertContains(response, 'id="clear-markers"')
+
+class ViewerAssetTests(TestCase):
+    def test_every_part_file_in_viewer_js_exists(self):
+        with open(finders.find("js/viewer.js")) as f:
+            text = f.read()
+        names = re.findall(r'file:\s*"([^"]+\.obj)"', text)
+        self.assertEqual(len(names), 4)
+        for name in names:
+            self.assertTrue(finders.find(f"models/knee/{name}"), name)
+
+    def test_vendored_three_files_exist(self):
+        for path in [
+            "vendor/three.module.min.js",
+            "vendor/addons/controls/OrbitControls.js",
+            "vendor/addons/loaders/OBJLoader.js",
+        ]:
+            self.assertTrue(finders.find(path), path)
+
+
+class CaseDetailEscapingTests(TestCase):
+    def test_patient_name_is_escaped(self):
+        user = get_user_model().objects.create_user(username="fay", password="pass-12345")
+        case = Case.objects.create(
+            owner=user, patient_name="<b>Bold</b>", mrn="MRN-9003", age=9
+        )
+        self.client.login(username="fay", password="pass-12345")
+        response = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertNotContains(response, "<b>Bold</b>")
+        self.assertContains(response, "&lt;b&gt;Bold&lt;/b&gt;")
