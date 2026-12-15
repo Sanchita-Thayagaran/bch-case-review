@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.conf import settings
+from django.core.management.base import CommandError
 
 from cases.models import Case
 
@@ -38,6 +40,8 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError("seed_demo is for development only")
         User = get_user_model()
         for data in DEMO_USERS:
             user, _ = User.objects.update_or_create(
