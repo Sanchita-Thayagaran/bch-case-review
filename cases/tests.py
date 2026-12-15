@@ -45,3 +45,27 @@ class CaseListTests(TestCase):
         response = self.client.get(reverse("case_list"))
         self.assertContains(response, "MRN-1001")
         self.assertNotContains(response, "MRN-2001")
+
+class CaseDetailTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.alice = User.objects.create_user(username="alice", password="demo-pass-123")
+        self.bob = User.objects.create_user(username="bob", password="demo-pass-123")
+        self.alice_case = Case.objects.create(owner=self.alice, patient_name="Ann Lee", mrn="MRN-1001", age=34)
+        self.bob_case = Case.objects.create(owner=self.bob, patient_name="Ben Cho", mrn="MRN-2001", age=51)
+
+    def test_case_detail_needs_login(self):
+        url = reverse("case_detail", args=[self.alice_case.pk])
+        response = self.client.get(url)
+        self.assertRedirects(response, f"/accounts/login/?next={url}")
+
+    def test_owner_can_open_case(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("case_detail", args=[self.alice_case.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "MRN-1001")
+
+    def test_user_cannot_open_another_users_case(self):
+        self.client.force_login(self.alice)
+        response = self.client.get(reverse("case_detail", args=[self.bob_case.pk]))
+        self.assertEqual(response.status_code, 404)
