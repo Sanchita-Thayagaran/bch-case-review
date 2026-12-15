@@ -58,4 +58,4 @@ class Command(BaseCommand):
                         "age": age,
                     },
                 )
-                self.stdout.write(self.style.SUCCESS("Demo data ready"))
+        self.stdout.write(self.style.SUCCESS("Demo data ready"))
