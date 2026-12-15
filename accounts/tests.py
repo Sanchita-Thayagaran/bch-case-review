@@ -1,3 +1,51 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 
-# Create your tests here.
+
+class AuthAndProfileTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="alice",
+            password="demo-pass-123",
+            first_name="Alice",
+            email="alice@example.com",
+        )
+
+    def test_profile_needs_login(self):
+        response = self.client.get(reverse("profile"))
+        self.assertRedirects(response, "/accounts/login/?next=/accounts/profile/")
+
+    def test_login_with_right_password(self):
+        response = self.client.post(
+            reverse("login"), {"username": "alice", "password": "demo-pass-123"}
+        )
+        self.assertRedirects(response, reverse("profile"))
+
+    def test_login_with_wrong_password_fails(self):
+        response = self.client.post(
+            reverse("login"), {"username": "alice", "password": "wrong"}
+        )
+        self.assertContains(response, "Wrong username or password")
+
+    def test_user_can_change_name(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("profile"), {"first_name": "Al", "last_name": "Reed"})
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.first_name, "Al")
+        self.assertEqual(self.user.last_name, "Reed")
+
+    def test_logout_needs_post_and_ends_session(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("logout"))
+        response = self.client.get(reverse("profile"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_profile_shows_name_email_and_role(self):
+        self.user.role = "Radiologist"
+        self.user.save()
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("profile"))
+        self.assertContains(response, "alice@example.com")
+        self.assertContains(response, "Radiologist")
+        self.assertContains(response, "Alice")
