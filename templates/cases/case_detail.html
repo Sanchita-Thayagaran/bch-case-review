@@ -6,7 +6,7 @@
 <p>Age: {{ case.age }}</p>
 <p>Status: {{ case.get_status_display }}</p>
 
-<div id="viewer"></div>
+<div id="viewer" data-model-url="{% static 'models/knee/' %}"></div>
 
 <p><a href="{% url 'case_list' %}">Back to my cases</a></p>
 
