@@ -6,16 +6,17 @@
 <p>Age: {{ case.age }}</p>
 <p>Status: {{ case.get_status_display }}</p>
 
-<div id="viewer" data-model-url="{% static 'models/knee/' %}"></div>
+<div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}"></div>
+<p id="viewer-status" role="status"></p>
 <button type="button" id="reset-view">Reset view</button>
 <div id="tools">
   <fieldset id="parts"><legend>Show parts</legend></fieldset>
-  <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100"></label>
-  <label><input type="checkbox" id="marker-mode"> Place markers</label>
+  <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100" autocomplete="off"></label>
+  <label><input type="checkbox" id="marker-mode" autocomplete="off"> Place markers</label>
   <button type="button" id="clear-markers">Clear markers</button>
 </div>
 <p>Drag to rotate, scroll to zoom, right-drag to pan.</p>
-
+<p><small>Generic knee model, not this patient's scan. Bone models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.</small></p>
 <p><a href="{% url 'case_list' %}">Back to my cases</a></p>
 
 <script type="importmap">
