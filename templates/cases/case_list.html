@@ -13,7 +13,7 @@
       <td>{{ case.mrn }}</td>
       <td>{{ case.age }}</td>
       <td>{{ case.get_status_display }}</td>
-      <td><a href="/cases/{{ case.pk }}/">Review</a></td>
+      <td><a href="{% url 'case_detail' case.pk %}">Review</a></td>
     </tr>
   {% endfor %}
   </tbody>

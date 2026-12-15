@@ -1,0 +1,10 @@
+{% extends "base.html"%}
+{% block content %}
+<h1> {{case.patient_name}}</h1>
+<p>Patient ID: {{ case.mrn }}</p>
+<p>Age: {{case.age}}</p>
+<p> Status: {{ case.get_status_display }}</p>
+<div id ="viewer"> 3D viewer goes here (#7)</div>
+
+<p><a href="{% url 'case_list'%}">Back to my cases</a></p>
+{% endblock %}
