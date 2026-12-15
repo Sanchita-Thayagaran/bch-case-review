@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My cases</h2>
+{% if cases %}
+<table>
+  <thead>
+    <tr><th>Patient name</th><th>Patient ID</th><th>Age</th><th>Status</th><th></th></tr>
+  </thead>
+  <tbody>
+  {% for case in cases %}
+    <tr>
+      <td>{{ case.patient_name }}</td>
+      <td>{{ case.mrn }}</td>
+      <td>{{ case.age }}</td>
+      <td>{{ case.get_status_display }}</td>
+      <td><a href="/cases/{{ case.pk }}/">Review</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>You have no cases yet.</p>
+{% endif %}
+{% endblock %}

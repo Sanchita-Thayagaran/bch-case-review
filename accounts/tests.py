@@ -20,7 +20,7 @@ class AuthAndProfileTests(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "alice", "password": "demo-pass-123"}
         )
-        self.assertRedirects(response, reverse("profile"))
+        self.assertRedirects(response, reverse("case_list"))
 
     def test_login_with_wrong_password_fails(self):
         response = self.client.post(
