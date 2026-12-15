@@ -7,6 +7,7 @@
 <p>Status: {{ case.get_status_display }}</p>
 
 <div id="viewer" data-model-url="{% static 'models/knee/' %}"></div>
+<button type="button" id="reset-view">Reset view</button>
 
 <p><a href="{% url 'case_list' %}">Back to my cases</a></p>
 

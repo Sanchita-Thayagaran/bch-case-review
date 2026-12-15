@@ -97,6 +97,15 @@ fitModel();
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
+const startPosition = camera.position.clone();
+const startTarget = controls.target.clone();
+
+document.getElementById("reset-view").addEventListener("click", () => {
+  camera.position.copy(startPosition);
+  controls.target.copy(startTarget);
+  controls.update();
+});
+
 window.addEventListener("resize", () => {
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
