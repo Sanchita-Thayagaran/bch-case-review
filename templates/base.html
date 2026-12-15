@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Case Review{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2933; }
+    header { display: flex; justify-content: space-between; align-items: center;
+             padding: 12px 24px; background: #0b4f71; color: white; }
+    header a, header button { color: white; background: none; border: none;
+             font: inherit; cursor: pointer; text-decoration: none; margin-left: 16px; }
+    main { max-width: 960px; margin: 24px auto; padding: 0 24px; }
+    .error { color: #b42318; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Case Review</strong>
+    {% if user.is_authenticated %}
+      <nav>
+        <a href="/accounts/profile/">{{ user.get_full_name|default:user.username }}</a>
+        <form method="post" action="{% url 'logout' %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit">Log out</button>
+        </form>
+      </nav>
+    {% endif %}
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
