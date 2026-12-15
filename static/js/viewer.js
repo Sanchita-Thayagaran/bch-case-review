@@ -106,6 +106,30 @@ document.getElementById("reset-view").addEventListener("click", () => {
   controls.update();
 });
 
+const partsBox = document.getElementById("parts");
+knee.children.forEach((part) => {
+  const label = document.createElement("label");
+  const box = document.createElement("input");
+  box.type = "checkbox";
+  box.checked = true;
+  box.addEventListener("change", () => {
+    part.visible = box.checked;
+  });
+  label.append(box, " " + part.name + " ");
+  partsBox.append(label);
+});
+
+const opacity = document.getElementById("opacity");
+opacity.addEventListener("input", () => {
+  const value = opacity.value / 100;
+  knee.traverse((child) => {
+    if (child.isMesh) {
+      child.material.opacity = value;
+      child.material.depthWrite = value === 1;
+    }
+  });
+});
+
 window.addEventListener("resize", () => {
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();

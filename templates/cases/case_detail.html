@@ -8,6 +8,11 @@
 
 <div id="viewer" data-model-url="{% static 'models/knee/' %}"></div>
 <button type="button" id="reset-view">Reset view</button>
+<div id="tools">
+  <fieldset id="parts"><legend>Show parts</legend></fieldset>
+  <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100"></label>
+</div>
+<p>Drag to rotate, scroll to zoom, right-drag to pan.</p>
 
 <p><a href="{% url 'case_list' %}">Back to my cases</a></p>
 
