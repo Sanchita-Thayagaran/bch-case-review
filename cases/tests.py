@@ -92,3 +92,13 @@ class CaseViewerTests(TestCase):
         self.assertContains(response, 'id="viewer"')
         self.assertContains(response, "/static/models/knee/")
         self.assertContains(response, 'id="reset-view"')
+
+    def test_case_page_has_review_tools(self):
+        user = get_user_model().objects.create_user(username="erin", password="pass-12345")
+        case = Case.objects.create(owner=user, patient_name="Test Teen", mrn="MRN-9002", age=15)
+        self.client.login(username="erin", password="pass-12345")
+        response = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertContains(response, 'id="parts"')
+        self.assertContains(response, 'id="opacity"')
+        self.assertContains(response, 'id="marker-mode"')
+        self.assertContains(response, 'id="clear-markers"')
