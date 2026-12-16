@@ -110,6 +110,14 @@ const markersUrl = container.dataset.markersUrl;
 const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
 let usingFallback = false;
 
+async function api(url, options) {
+  const response = await fetch(url, options);
+  if (response.redirected || !response.ok) {
+    throw new Error("Request failed: " + response.status);
+  }
+  return response;
+}
+
 function addMarkerMesh(worldPoint, part) {
   const marker = new THREE.Mesh(markerGeometry, markerMaterial);
   marker.position.copy(worldPoint);
@@ -123,18 +131,16 @@ function addMarkerMesh(worldPoint, part) {
 // even if the fit or scale changes later.
 async function saveMarker(worldPoint, part) {
   const local = knee.worldToLocal(worldPoint.clone());
-  const response = await fetch(markersUrl, {
+  const response = await api(markersUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
     body: JSON.stringify({ x: local.x, y: local.y, z: local.z, part: part ? part.name : "" }),
   });
-  if (!response.ok) throw new Error("Saving marker failed: " + response.status);
 }
 
 async function loadMarkers() {
   knee.updateMatrixWorld(true);
-  const response = await fetch(markersUrl);
-  if (!response.ok) throw new Error("Loading markers failed: " + response.status);
+  const response = await api(markersUrl);
   const data = await response.json();
   data.markers.forEach((saved) => {
     const part = knee.children.find((p) => p.name === saved.part) || null;
@@ -231,17 +237,19 @@ renderer.domElement.addEventListener("pointerup", (event) => {
 });
 
 document.getElementById("clear-markers").addEventListener("click", async () => {
+  if (markers.children.length === 0) return;
+  if (!confirm("Delete all markers on this case?")) return;
   if (!usingFallback) {
-    const response = await fetch(markersUrl, {
-      method: "DELETE",
-      headers: { "X-CSRFToken": csrfToken },
-    });
-    if (!response.ok) {
-      setStatus("Could not clear the markers. Try again.");
+    try {
+      await api(markersUrl, { method: "DELETE", headers: { "X-CSRFToken": csrfToken } });
+    } catch (error) {
+      console.warn(error);
+      setStatus("Could not clear the markers. Refresh the page and try again.");
       return;
     }
   }
   markers.clear();
+  setStatus("");
 });
 
 new ResizeObserver(() => {
