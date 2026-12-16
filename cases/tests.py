@@ -8,6 +8,8 @@ import re
 from cases.history import record_event
 
 from cases.models import Case
+from .models import CaseEvent
+
 
 @override_settings(DEBUG=True)
 class SeedDemoTests(TestCase):
@@ -165,3 +167,42 @@ class CaseHistoryTests(TestCase):
         self.client.login(username="gail", password="pass-12345")
         response = self.client.get(reverse("case_detail", args=[self.case.pk]))
         self.assertContains(response, "No changes yet.")
+
+class CaseUpdateTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(username="hank", password="pass-12345")
+        User.objects.create_user(username="ivy", password="pass-12345")
+        self.case = Case.objects.create(
+            owner=self.owner, patient_name="Test Kid", mrn="MRN-9005", age=9
+        )
+        self.url = reverse("case_detail", args=[self.case.pk])
+
+    def test_owner_can_save_note_and_status(self):
+        self.client.login(username="hank", password="pass-12345")
+        response = self.client.post(self.url, {"status": "in_review", "note": "Check the kneecap."})
+        self.assertRedirects(response, self.url)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, "in_review")
+        self.assertEqual(self.case.note, "Check the kneecap.")
+        self.assertEqual(CaseEvent.objects.filter(case=self.case).count(), 2)
+
+    def test_saving_without_changes_records_nothing(self):
+        self.client.login(username="hank", password="pass-12345")
+        self.client.post(self.url, {"status": self.case.status, "note": self.case.note})
+        self.assertFalse(CaseEvent.objects.filter(case=self.case).exists())
+
+    def test_other_user_cannot_update_case(self):
+        self.client.login(username="ivy", password="pass-12345")
+        response = self.client.post(self.url, {"status": "done", "note": "Not mine."})
+        self.assertEqual(response.status_code, 404)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, "new")
+        self.assertFalse(CaseEvent.objects.filter(case=self.case).exists())
+
+    def test_invalid_status_is_rejected(self):
+        self.client.login(username="hank", password="pass-12345")
+        response = self.client.post(self.url, {"status": "bogus", "note": ""})
+        self.assertEqual(response.status_code, 200)
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.status, "new")
