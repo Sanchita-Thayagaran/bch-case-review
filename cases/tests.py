@@ -5,6 +5,7 @@ from django.urls import reverse
 from django.core.management.base import CommandError
 from django.contrib.staticfiles import finders
 import re
+from cases.history import record_event
 
 from cases.models import Case
 
@@ -133,3 +134,34 @@ class CaseDetailEscapingTests(TestCase):
         response = self.client.get(reverse("case_detail", args=[case.pk]))
         self.assertNotContains(response, "<b>Bold</b>")
         self.assertContains(response, "&lt;b&gt;Bold&lt;/b&gt;")
+
+class CaseHistoryTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="gail", password="pass-12345", first_name="Gail"
+        )
+        self.case = Case.objects.create(
+            owner=self.user, patient_name="History Patient", mrn="MRN-9004", age=10
+        )
+
+    def test_record_event_saves_old_and_new(self):
+        event = record_event(self.case, self.user, "status", "new", "in_review")
+        self.assertEqual(event.old_value, "new")
+        self.assertEqual(event.new_value, "in_review")
+        self.assertEqual(self.case.events.count(), 1)
+
+    def test_record_event_skips_unchanged_value(self):
+        self.assertIsNone(record_event(self.case, self.user, "status", "new", "new"))
+        self.assertEqual(self.case.events.count(), 0)
+
+    def test_case_page_shows_history(self):
+        record_event(self.case, self.user, "status", "new", "in_review")
+        self.client.login(username="gail", password="pass-12345")
+        response = self.client.get(reverse("case_detail", args=[self.case.pk]))
+        self.assertContains(response, "Change history")
+        self.assertContains(response, "Gail changed status")
+
+    def test_case_page_without_history(self):
+        self.client.login(username="gail", password="pass-12345")
+        response = self.client.get(reverse("case_detail", args=[self.case.pk]))
+        self.assertContains(response, "No changes yet.")
