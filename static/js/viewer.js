@@ -109,6 +109,8 @@ const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xe53935 });
 const markersUrl = container.dataset.markersUrl;
 const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
 let usingFallback = false;
+let pendingSaves = 0;
+let clearingMarkers = false;
 
 async function api(url, options) {
   const response = await fetch(url, options);
@@ -216,6 +218,7 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   activePointers.delete(event.pointerId);
   if (gestureCancelled || activePointers.size > 0) return;
   if (!markerMode.checked) return;
+  if (clearingMarkers) return;
   if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -229,16 +232,23 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   const part = partOf(hits[0].object);
   const marker = addMarkerMesh(point, part);
   if (usingFallback) return;
+  pendingSaves += 1;
   saveMarker(point, part).catch((error) => {
     console.warn(error);
     markers.remove(marker);
     setStatus("Could not save the marker. Refresh the page and try again.");
+  }).finally(()=> {
+    pendingSaves -= 1;
   });
 });
 
 document.getElementById("clear-markers").addEventListener("click", async () => {
-  if (markers.children.length === 0) return;
+  if (pendingSaves > 0){
+    setStatus("Markers are still saving. Try Clear again in a moment.");
+    return;
+  }
   if (!confirm("Delete all markers on this case?")) return;
+  clearingMarkers = true;
   if (!usingFallback) {
     try {
       await api(markersUrl, { method: "DELETE", headers: { "X-CSRFToken": csrfToken } });
@@ -246,6 +256,8 @@ document.getElementById("clear-markers").addEventListener("click", async () => {
       console.warn(error);
       setStatus("Could not clear the markers. Refresh the page and try again.");
       return;
+    }finally{
+      clearingMarkers = false;
     }
   }
   markers.clear();
