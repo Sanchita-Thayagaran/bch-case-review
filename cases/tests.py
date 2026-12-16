@@ -6,6 +6,7 @@ from django.core.management.base import CommandError
 from django.contrib.staticfiles import finders
 import re, json
 from cases.history import record_event
+from django.test import Client
 
 from cases.models import Case
 from .models import CaseEvent, Marker
@@ -284,3 +285,44 @@ class MarkerReviewFixTests(TestCase):
         response = self.client.delete(self.url)
         self.assertEqual(response.json()["deleted"], 0)
         self.assertEqual(self.case.events.count(), 0)
+
+class QaFixTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("max", password="pass-12345")
+        self.case = Case.objects.create(owner=self.user, patient_name="Test Patient", mrn="MRN-9008", age=12)
+        self.url = reverse("case_markers", args=[self.case.pk])
+        self.detail = reverse("case_detail", args=[self.case.pk])
+        self.client.force_login(self.user)
+
+    def post_marker(self, part):
+        return self.client.post(
+            self.url,
+            data=json.dumps({"x": 1, "y": 2, "z": 3, "part": part}),
+            content_type="application/json",
+        )
+
+    def test_unknown_part_rejected(self):
+        self.assertEqual(self.post_marker("Skull").status_code, 400)
+        self.assertEqual(self.case.markers.count(), 0)
+
+    def test_known_part_saved(self):
+        self.assertEqual(self.post_marker("Femur").status_code, 201)
+
+    def test_marker_rows_hidden_from_history(self):
+        self.post_marker("Femur")
+        response = self.client.get(self.detail)
+        self.assertNotContains(response, "added on Femur")
+
+    def test_long_note_rejected(self):
+        self.client.post(self.detail, {"status": "in_review", "note": "x" * 2001})
+        self.case.refresh_from_db()
+        self.assertEqual(self.case.note, "")
+
+    def test_logged_out_marker_post_redirects(self):
+        self.client.logout()
+        self.assertEqual(self.post_marker("Femur").status_code, 302)
+
+    def test_csrf_enforced_on_markers(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        self.assertEqual(client.delete(self.url).status_code, 403)

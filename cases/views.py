@@ -33,13 +33,14 @@ def case_detail(request, pk):
             return redirect("case_detail", pk=case.pk)
     else:
         form = CaseReviewForm(instance=case)
-    events = case.events.select_related("user")[:20]
+    events = case.events.exclude(field="markers").select_related("user")[:20]
     return render(
         request,
         "cases/case_detail.html",
         {"case": case, "form": form, "events": events},
     )
 
+ALLOWED_PARTS = {"", "Femur", "Tibia", "Fibula", "Patella", "Cartilage"}
 MAX_MARKERS = 100
 def marker_json(marker):
     return {
@@ -62,6 +63,8 @@ def case_markers(request, pk):
             part = str(data.get("part", ""))[:50]
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
+        if part not in ALLOWED_PARTS:
+            return JsonResponse({"error": "Unknown part."}, status=400)
         if not all(math.isfinite(value) for value in (x, y, z)):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
         if case.markers.count() >= MAX_MARKERS:

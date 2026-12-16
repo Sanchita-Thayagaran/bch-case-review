@@ -2,6 +2,7 @@ from django import forms
 
 from .models import Case
 class CaseReviewForm(forms.ModelForm):
+    note = forms.CharField(max_length=2000, required=False, widget=forms.Textarea)
     class Meta:
         model = Case
         fields = ["status", "note"]
