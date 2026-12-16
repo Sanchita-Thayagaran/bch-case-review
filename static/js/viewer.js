@@ -248,8 +248,9 @@ document.getElementById("clear-markers").addEventListener("click", async () => {
     return;
   }
   if (!confirm("Delete all markers on this case?")) return;
-  clearingMarkers = true;
+  
   if (!usingFallback) {
+    clearingMarkers = true;
     try {
       await api(markersUrl, { method: "DELETE", headers: { "X-CSRFToken": csrfToken } });
     } catch (error) {
