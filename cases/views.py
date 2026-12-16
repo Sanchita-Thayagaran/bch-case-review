@@ -2,9 +2,17 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.db import transaction
 
 from django.contrib.auth.decorators import login_required
-from .models import Case
+from .models import Case, Marker
 from .forms import CaseReviewForm
 from .history import record_event
+
+import json
+import math
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_http_methods
+
+
 
 @login_required
 def case_list(request):
@@ -31,3 +39,46 @@ def case_detail(request, pk):
         "cases/case_detail.html",
         {"case": case, "form": form, "events": events},
     )
+
+MAX_MARKERS = 100
+def marker_json(marker):
+    return {
+        "id": marker.id,
+        "part": marker.part,
+        "x": marker.x,
+        "y": marker.y,
+        "z": marker.z,
+    }
+
+@login_required
+@require_http_methods(["GET", "POST", "DELETE"])
+def case_markers(request, pk):
+    case = get_object_or_404(Case, pk=pk, owner=request.user)
+
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            x, y, z = (float(data[key]) for key in ("x", "y", "z"))
+            part = str(data.get("part", ""))[:50]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
+        if not all(math.isfinite(value) for value in (x, y, z)):
+            return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
+        if case.markers.count() >= MAX_MARKERS:
+            return JsonResponse({"error": "Too many markers on this case."}, status=400)
+        with transaction.atomic():
+            marker = Marker.objects.create(
+                case=case, created_by=request.user, part=part, x=x, y=y, z=z
+            )
+            record_event(case, request.user, "markers", "", f"added on {part or 'model'}")
+        return JsonResponse(marker_json(marker), status=201)
+
+    if request.method == "DELETE":
+        count = case.markers.count()
+        if count:
+            with transaction.atomic():
+                case.markers.all().delete()
+                record_event(case, request.user, "markers", f"{count} markers", "cleared")
+        return JsonResponse({"deleted": count})
+
+    return JsonResponse({"markers": [marker_json(m) for m in case.markers.all()]})
