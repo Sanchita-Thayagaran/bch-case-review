@@ -16,6 +16,12 @@
   <button type="button" id="clear-markers">Clear markers</button>
 </div>
 <p>Drag to rotate, scroll to zoom, right-drag to pan.</p>
+<h2>Review</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+</form>
 <h2>Change history</h2>
 {% if events %}
 <ul id="history">
