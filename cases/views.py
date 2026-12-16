@@ -11,4 +11,4 @@ def case_list(request):
 @login_required
 def case_detail(request, pk):
     case = get_object_or_404(Case, pk=pk, owner=request.user)
-    return render(request, "cases/case_detail.html", {"case": case})
+    return render(request, "cases/case_detail.html", {"case": case, "events": case.events.select_related("user")[:20]})

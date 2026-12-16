@@ -16,6 +16,16 @@
   <button type="button" id="clear-markers">Clear markers</button>
 </div>
 <p>Drag to rotate, scroll to zoom, right-drag to pan.</p>
+<h2>Change history</h2>
+{% if events %}
+<ul id="history">
+  {% for e in events %}
+  <li>{{ e.created_at|date:"M j, Y g:i A" }}: {{ e.user.get_full_name|default:e.user.username }} changed {{ e.field }} from "{{ e.old_value }}" to "{{ e.new_value }}"</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No changes yet.</p>
+{% endif %}
 <p><small>Generic knee model, not this patient's scan. Bone models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.</small></p>
 <p><a href="{% url 'case_list' %}">Back to my cases</a></p>
 
