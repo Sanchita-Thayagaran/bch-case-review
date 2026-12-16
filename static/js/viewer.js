@@ -106,6 +106,42 @@ const markers = new THREE.Group();
 scene.add(markers);
 const markerGeometry = new THREE.SphereGeometry(0.08, 16, 16);
 const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xe53935 });
+const markersUrl = container.dataset.markersUrl;
+const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+let usingFallback = false;
+
+function addMarkerMesh(worldPoint, part) {
+  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+  marker.position.copy(worldPoint);
+  marker.userData.part = part;
+  marker.visible = part ? part.visible : true;
+  markers.add(marker);
+  return marker;
+}
+
+// Saved in the knee's own coordinates, so markers stay on the bone
+// even if the fit or scale changes later.
+async function saveMarker(worldPoint, part) {
+  const local = knee.worldToLocal(worldPoint.clone());
+  const response = await fetch(markersUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    body: JSON.stringify({ x: local.x, y: local.y, z: local.z, part: part ? part.name : "" }),
+  });
+  if (!response.ok) throw new Error("Saving marker failed: " + response.status);
+}
+
+async function loadMarkers() {
+  knee.updateMatrixWorld(true);
+  const response = await fetch(markersUrl);
+  if (!response.ok) throw new Error("Loading markers failed: " + response.status);
+  const data = await response.json();
+  data.markers.forEach((saved) => {
+    const part = knee.children.find((p) => p.name === saved.part) || null;
+    const world = knee.localToWorld(new THREE.Vector3(saved.x, saved.y, saved.z));
+    addMarkerMesh(world, part);
+  });
+}
 
 function buildPartToggles() {
   const partsBox = document.getElementById("parts");
@@ -183,13 +219,28 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   const visibleParts = knee.children.filter((part) => part.visible);
   const hits = raycaster.intersectObjects(visibleParts, true);
   if (hits.length === 0) return;
-  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
-  marker.position.copy(hits[0].point);
-  marker.userData.part = partOf(hits[0].object);
-  markers.add(marker);
+  const point = hits[0].point.clone();
+  const part = partOf(hits[0].object);
+  const marker = addMarkerMesh(point, part);
+  if (usingFallback) return;
+  saveMarker(point, part).catch((error) => {
+    console.warn(error);
+    markers.remove(marker);
+    setStatus("Could not save the marker. Refresh the page and try again.");
+  });
 });
 
-document.getElementById("clear-markers").addEventListener("click", () => {
+document.getElementById("clear-markers").addEventListener("click", async () => {
+  if (!usingFallback) {
+    const response = await fetch(markersUrl, {
+      method: "DELETE",
+      headers: { "X-CSRFToken": csrfToken },
+    });
+    if (!response.ok) {
+      setStatus("Could not clear the markers. Try again.");
+      return;
+    }
+  }
   markers.clear();
 });
 
@@ -212,12 +263,19 @@ loadBones()
   .then(() => setStatus(""))
   .catch((error) => {
     console.warn("Could not load bone models, using simple shapes.", error);
+    usingFallback = true;
     knee.clear();
     buildShapeKnee();
-    setStatus("Could not load the bone models. Showing placeholder shapes instead.");
+    setStatus("Could not load the bone models. Showing placeholder shapes, and markers won't be saved.");
   })
   .finally(() => {
     fitModel();
     buildPartToggles();
     applyOpacity();
+    if (!usingFallback) {
+      loadMarkers().catch((error) => {
+        console.warn(error);
+        setStatus("Could not load saved markers.");
+      });
+    }
   });
