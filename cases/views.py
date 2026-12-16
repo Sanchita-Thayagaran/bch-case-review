@@ -60,7 +60,7 @@ def case_markers(request, pk):
             data = json.loads(request.body)
             x, y, z = (float(data[key]) for key in ("x", "y", "z"))
             part = str(data.get("part", ""))[:50]
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
         if not all(math.isfinite(value) for value in (x, y, z)):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
@@ -74,11 +74,10 @@ def case_markers(request, pk):
         return JsonResponse(marker_json(marker), status=201)
 
     if request.method == "DELETE":
-        count = case.markers.count()
-        if count:
-            with transaction.atomic():
-                case.markers.all().delete()
-                record_event(case, request.user, "markers", f"{count} markers", "cleared")
-        return JsonResponse({"deleted": count})
+        with transaction.atomic():
+            deleted, _ = case.markers.all().delete()
+            if deleted:
+                record_event(case, request.user, "markers", f"{deleted} markers", "cleared")
+        return JsonResponse({"deleted": deleted})
 
     return JsonResponse({"markers": [marker_json(m) for m in case.markers.all()]})
