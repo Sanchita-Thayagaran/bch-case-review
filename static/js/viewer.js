@@ -189,24 +189,6 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   markers.add(marker);
 });
 
-renderer.domElement.addEventListener("pointerup", (event) => {
-  if (!markerMode.checked) return;
-  if (event.button !== 0 || !event.isPrimary) return;
-  if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) return;
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  // Raycaster ignores .visible, so only test the parts that are shown.
-  const visibleParts = knee.children.filter((part) => part.visible);
-  const hits = raycaster.intersectObjects(visibleParts, true);
-  if (hits.length === 0) return;
-  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
-  marker.position.copy(hits[0].point);
-  marker.userData.part = partOf(hits[0].object);
-  markers.add(marker);
-});
-
 document.getElementById("clear-markers").addEventListener("click", () => {
   markers.clear();
 });

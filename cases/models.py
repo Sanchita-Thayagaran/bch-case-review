@@ -42,3 +42,21 @@ class CaseEvent(models.Model):
 
     def __str__(self):
         return f"{self.case.mrn} {self.field} by {self.user}"
+
+class Marker(models.Model):
+    case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name="markers")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="markers"
+    )
+    part = models.CharField(max_length=50, blank=True)
+    x = models.FloatField()
+    y = models.FloatField()
+    z = models.FloatField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "id"]
+
+    def __str__(self):
+        return f"{self.case.mrn} marker on {self.part or 'model'}"
+    

@@ -6,7 +6,7 @@
 <p>Age: {{ case.age }}</p>
 <p>Status: {{ case.get_status_display }}</p>
 
-<div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}"></div>
+<div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}" data-markers-url="{% url 'case_markers' case.pk %}"></div>
 <p id="viewer-status" role="status"></p>
 <button type="button" id="reset-view">Reset view</button>
 <div id="tools">

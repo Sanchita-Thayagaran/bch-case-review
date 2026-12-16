@@ -4,11 +4,11 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.core.management.base import CommandError
 from django.contrib.staticfiles import finders
-import re
+import re, json
 from cases.history import record_event
 
 from cases.models import Case
-from .models import CaseEvent
+from .models import CaseEvent, Marker
 
 
 @override_settings(DEBUG=True)
@@ -206,3 +206,53 @@ class CaseUpdateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.case.refresh_from_db()
         self.assertEqual(self.case.status, "new")
+
+class MarkerApiTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(username="jack", password="pass-12345")
+        User.objects.create_user(username="kim", password="pass-12345")
+        self.case = Case.objects.create(
+            owner=self.owner, patient_name="Test Kid", mrn="MRN-9006", age=11
+        )
+        self.url = reverse("case_markers", args=[self.case.pk])
+
+    def post_marker(self, data):
+        return self.client.post(self.url, json.dumps(data), content_type="application/json")
+
+    def test_owner_can_add_list_and_clear_markers(self):
+        self.client.login(username="jack", password="pass-12345")
+        response = self.post_marker({"x": 1.5, "y": -2, "z": 0.25, "part": "Femur"})
+        self.assertEqual(response.status_code, 201)
+        response = self.client.get(self.url)
+        self.assertEqual(len(response.json()["markers"]), 1)
+        self.assertEqual(response.json()["markers"][0]["part"], "Femur")
+        response = self.client.delete(self.url)
+        self.assertEqual(response.json()["deleted"], 1)
+        self.assertFalse(Marker.objects.filter(case=self.case).exists())
+
+    def test_marker_changes_are_in_history(self):
+        self.client.login(username="jack", password="pass-12345")
+        self.post_marker({"x": 1, "y": 2, "z": 3, "part": "Tibia"})
+        self.client.delete(self.url)
+        fields = list(CaseEvent.objects.filter(case=self.case).values_list("field", flat=True))
+        self.assertEqual(fields, ["markers", "markers"])
+
+    def test_other_user_cannot_read_add_or_clear_markers(self):
+        Marker.objects.create(case=self.case, created_by=self.owner, x=0, y=0, z=0)
+        self.client.login(username="kim", password="pass-12345")
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.post_marker({"x": 1, "y": 1, "z": 1}).status_code, 404)
+        self.assertEqual(self.client.delete(self.url).status_code, 404)
+        self.assertEqual(Marker.objects.filter(case=self.case).count(), 1)
+
+    def test_bad_marker_data_is_rejected(self):
+        self.client.login(username="jack", password="pass-12345")
+        self.assertEqual(self.post_marker({"x": "abc", "y": 1, "z": 1}).status_code, 400)
+        self.assertEqual(self.post_marker({"x": 1, "y": 1}).status_code, 400)
+        self.assertEqual(self.post_marker([1, 2, 3]).status_code, 400)
+        self.assertFalse(Marker.objects.filter(case=self.case).exists())
+
+    def test_logged_out_user_is_sent_to_login(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 302)
