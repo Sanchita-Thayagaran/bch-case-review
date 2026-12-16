@@ -10,7 +10,7 @@ from cases.history import record_event
 from cases.models import Case
 from .models import CaseEvent, Marker
 
-
+User = get_user_model()
 @override_settings(DEBUG=True)
 class SeedDemoTests(TestCase):
     def test_creates_two_users_and_five_cases(self):
@@ -256,3 +256,31 @@ class MarkerApiTests(TestCase):
     def test_logged_out_user_is_sent_to_login(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 302)
+
+class MarkerReviewFixTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("lee", password="pass-12345")
+        self.case = Case.objects.create(owner=self.user, patient_name="Test Patient", mrn="MRN-9007", age=10)
+        self.url = reverse("case_markers", args=[self.case.pk])
+        self.client.force_login(self.user)
+
+    def post(self, body):
+        return self.client.post(self.url, body, content_type="application/json")
+
+    def test_101st_marker_is_rejected(self):
+        Marker.objects.bulk_create([
+            Marker(case=self.case, created_by=self.user, x=0, y=0, z=0) for _ in range(100)
+        ])
+        response = self.post({"x": 1, "y": 1, "z": 1})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.case.markers.count(), 100)
+
+    def test_huge_number_is_rejected(self):
+        response = self.post('{"x": 1' + "0" * 400 + ', "y": 1, "z": 1}')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.case.markers.count(), 0)
+
+    def test_clear_on_empty_case_records_nothing(self):
+        response = self.client.delete(self.url)
+        self.assertEqual(response.json()["deleted"], 0)
+        self.assertEqual(self.case.events.count(), 0)
