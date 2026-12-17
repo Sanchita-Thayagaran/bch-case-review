@@ -8,6 +8,7 @@ class EmailBackend(ModelBackend):
             return None
         users = get_user_model().objects.filter(email__iexact=username)
         if users.count() != 1:
+            get_user_model()().set_password(password)
             return None
         user = users.get()
         if user.check_password(password) and self.user_can_authenticate(user):
