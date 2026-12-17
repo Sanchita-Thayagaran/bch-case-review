@@ -26,7 +26,7 @@ class AuthAndProfileTests(TestCase):
         response = self.client.post(
             reverse("login"), {"username": "alice", "password": "wrong"}
         )
-        self.assertContains(response, "Wrong username or password")
+        self.assertContains(response, "Wrong username/email or password")
 
     def test_user_can_change_name(self):
         self.client.force_login(self.user)
@@ -91,13 +91,13 @@ class EmailLoginTests(TestCase):
         self.assertRedirects(self.login("NORA@example.com"), reverse("case_list"))
 
     def test_email_with_wrong_password_fails(self):
-        self.assertContains(self.login("nora@example.com", "wrong"), "Wrong username or password")
+        self.assertContains(self.login("nora@example.com", "wrong"), "Wrong username/email or password")
 
     def test_shared_email_cannot_log_in(self):
         get_user_model().objects.create_user(
             username="nora2", password="pass-12345", email="nora@example.com"
         )
-        self.assertContains(self.login("nora@example.com"), "Wrong username or password")
+        self.assertContains(self.login("nora@example.com"), "Wrong username/email or password")
 
     def test_login_page_says_username_or_email(self):
         self.assertContains(self.client.get(reverse("login")), "Username or email")
