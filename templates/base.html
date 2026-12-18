@@ -29,6 +29,9 @@
       </nav>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+    <main>
+    {% for m in messages %}<p role="status">{{ m }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

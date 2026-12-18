@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.db import transaction
-
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from .models import Case, Marker
 from .forms import CaseReviewForm
@@ -30,10 +30,15 @@ def case_detail(request, pk):
                 form.save()
                 for field in ("status", "note"):
                     record_event(case, request.user, field, old[field], getattr(case, field))
-            return redirect("case_detail", pk=case.pk)
+            messages.success(request, "Saved.")
     else:
         form = CaseReviewForm(instance=case)
-    events = case.events.exclude(field="markers").select_related("user")[:20]
+        events = list(case.events.exclude(field="markers").select_related("user")[:20])
+        labels = dict(Case._meta.get_field("status").choices)
+        for e in events:
+            if e.field == "status":
+                e.old_value = labels.get(e.old_value, e.old_value)
+                e.new_value = labels.get(e.new_value, e.new_value)
     return render(
         request,
         "cases/case_detail.html",
