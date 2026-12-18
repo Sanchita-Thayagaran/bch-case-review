@@ -6,12 +6,13 @@
   <title>{% block title %}Case Review{% endblock %}</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; color: #1f2933; }
-    header { display: flex; justify-content: space-between; align-items: center;
-             padding: 12px 24px; background: #0b4f71; color: white; }
+        header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; 
+          padding: 12px 24px; background: #0b4f71; color: white; }
     header a, header button { color: white; background: none; border: none;
              font: inherit; cursor: pointer; text-decoration: none; margin-left: 16px; }
     main { max-width: 960px; margin: 24px auto; padding: 0 24px; }
     .error { color: #b42318; }
+    @media (max-width: 600px) { header a, header button { margin-left: 0; margin-right: 12px; } }
   </style>
 </head>
 <body>
@@ -28,6 +29,9 @@
       </nav>
     {% endif %}
   </header>
-  <main>{% block content %}{% endblock %}</main>
+    <main>
+    {% for m in messages %}<p role="status">{{ m }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
 </body>
 </html>

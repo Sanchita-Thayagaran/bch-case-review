@@ -7,7 +7,7 @@ from django.contrib.staticfiles import finders
 import re, json
 from cases.history import record_event
 from django.test import Client
-
+from .models import Case
 from cases.models import Case
 from .models import CaseEvent, Marker
 
@@ -326,3 +326,25 @@ class QaFixTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
         self.assertEqual(client.delete(self.url).status_code, 403)
+
+class ReviewPolishTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("pat", password="pass-12345")
+        self.case = Case.objects.create(owner=self.user, patient_name="Test Patient", mrn="MRN-9001", age=40)
+        self.client.login(username="pat", password="pass-12345")
+
+    def save(self):
+        return self.client.post(
+            reverse("case_detail", args=[self.case.pk]),
+            {"status": "in_review", "note": "Looks fine"},
+            follow=True,
+        )
+
+    def test_save_shows_saved_message(self):
+        self.assertContains(self.save(), "Saved.")
+
+    def test_history_shows_status_label(self):
+        label = dict(Case._meta.get_field("status").choices)["in_review"]
+        response = self.save()
+        self.assertContains(response, f'to "{label}"')
+        self.assertNotContains(response, 'to "in_review"')
