@@ -31,14 +31,15 @@ def case_detail(request, pk):
                 for field in ("status", "note"):
                     record_event(case, request.user, field, old[field], getattr(case, field))
             messages.success(request, "Saved.")
+            return redirect("case_detail", pk=case.pk)
     else:
         form = CaseReviewForm(instance=case)
-        events = list(case.events.exclude(field="markers").select_related("user")[:20])
-        labels = dict(Case._meta.get_field("status").choices)
-        for e in events:
-            if e.field == "status":
-                e.old_value = labels.get(e.old_value, e.old_value)
-                e.new_value = labels.get(e.new_value, e.new_value)
+    events = list(case.events.exclude(field="markers").select_related("user")[:20])
+    labels = dict(Case._meta.get_field("status").choices)
+    for e in events:
+        if e.field == "status":
+            e.old_value = labels.get(e.old_value, e.old_value)
+            e.new_value = labels.get(e.new_value, e.new_value)
     return render(
         request,
         "cases/case_detail.html",
