@@ -12,7 +12,7 @@
 
 <div class="viewer-layout">
   <div class="card">
-    <div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}" data-markers-url="{% url 'case_markers' case.pk %}"></div>
+    <div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% with "models/"|add:case.model_folder|add:"/" as model_path %}{% static model_path %}{% endwith %}" data-markers-url="{% url 'case_markers' case.pk %}"></div>
     <p id="viewer-status" role="status"></p>
     <p class="hint">Drag to rotate, scroll to zoom, right-drag to pan.</p>
   </div>
