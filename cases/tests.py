@@ -110,13 +110,16 @@ class CaseViewerTests(TestCase):
         self.assertContains(response, 'id="clear-markers"')
 
 class ViewerAssetTests(TestCase):
+    @override_settings(DEBUG=True)
     def test_every_part_file_in_viewer_js_exists(self):
         with open(finders.find("js/viewer.js")) as f:
             text = f.read()
-        names = re.findall(r'file:\s*"([^"]+\.obj)"', text)
-        self.assertEqual(len(names), 4)
-        for name in names:
-            self.assertTrue(finders.find(f"models/knee/{name}"), name)
+        self.assertIn("dataset.parts", text)
+        call_command("seed_demo")
+        for model in AnatomyModel.objects.all():
+            for part in model.part_names():
+                path = f"models/{model.folder}/{part.lower()}.obj"
+                self.assertTrue(finders.find(path), path)
 
     def test_vendored_three_files_exist(self):
         for path in [
@@ -367,3 +370,29 @@ class AnatomyModelTests(TestCase):
         response = self.client.get(reverse("case_detail", args=[case.pk]))
         self.assertContains(response, "/static/models/hip/")
         self.assertNotContains(response, "/static/models/knee/")
+
+class AnatomyPartsTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="gus", password="pass-12345")
+        self.client.login(username="gus", password="pass-12345")
+        ankle = AnatomyModel.objects.create(name="Ankle", folder="ankle", parts="Tibia,Fibula,Talus,Calcaneus")
+        self.knee_case = Case.objects.create(owner=self.user, patient_name="Knee", mrn="MRN-9201", age=10)
+        self.ankle_case = Case.objects.create(
+            owner=self.user, patient_name="Ankle", mrn="MRN-9202", age=12, anatomy_model=ankle
+        )
+
+    def add_marker(self, case, part):
+        return self.client.post(
+            reverse("case_markers", args=[case.pk]),
+            data=json.dumps({"x": 0, "y": 0, "z": 0, "part": part}),
+            content_type="application/json",
+        )
+
+    def test_page_lists_the_models_parts(self):
+        response = self.client.get(reverse("case_detail", args=[self.ankle_case.pk]))
+        self.assertContains(response, 'data-parts="Tibia,Fibula,Talus,Calcaneus"')
+
+    def test_marker_part_must_belong_to_the_cases_model(self):
+        self.assertEqual(self.add_marker(self.ankle_case, "Talus").status_code, 201)
+        self.assertEqual(self.add_marker(self.knee_case, "Talus").status_code, 400)
+        self.assertEqual(self.add_marker(self.knee_case, "Patella").status_code, 201)

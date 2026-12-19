@@ -5,12 +5,20 @@ class AnatomyModel(models.Model):
     """A set of 3D files in static/models/<folder>/ that cases can point to."""
     name = models.CharField(max_length=100)
     folder = models.SlugField(max_length=50, unique=True)
+    parts = models.CharField(
+        max_length=200,
+        default="Femur,Tibia,Fibula,Patella",
+        help_text="Comma-separated part names. Each needs <name in lowercase>.obj in the folder.",
+    )
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    def part_names(self):
+        return [p.strip() for p in self.parts.split(",") if p.strip()]
 
 
 # Create your models here.
@@ -43,6 +51,12 @@ class Case(models.Model):
     @property
     def model_folder(self):
         return self.anatomy_model.folder if self.anatomy_model else "knee"
+
+    @property
+    def part_names(self):
+        if self.anatomy_model:
+            return self.anatomy_model.part_names()
+        return ["Femur", "Tibia", "Fibula", "Patella"]
 
 class CaseEvent(models.Model):
     case = models.ForeignKey(Case, on_delete=models.CASCADE, related_name="events")

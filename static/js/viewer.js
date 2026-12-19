@@ -8,12 +8,12 @@ container.style.width = "100%";
 container.style.height = "500px";
 const modelUrl = container.dataset.modelUrl;
 
-const PARTS = [
-  { name: "Femur", file: "femur.obj", color: 0xe8dcc4 },
-  { name: "Tibia", file: "tibia.obj", color: 0xd9c9a8 },
-  { name: "Fibula", file: "fibula.obj", color: 0xcdb892 },
-  { name: "Patella", file: "patella.obj", color: 0xc0a080 },
-];
+const COLORS = [0xe8dcc4, 0xd9c9a8, 0xcdb892, 0xc0a080, 0xb8a07a, 0xd4c4a0];
+const PARTS = container.dataset.parts.split(",").filter(Boolean).map((name, i) => ({
+  name,
+  file: name.toLowerCase() + ".obj",
+  color: COLORS[i % COLORS.length],
+}));
 
 function setStatus(text) {
   statusLine.textContent = text;
