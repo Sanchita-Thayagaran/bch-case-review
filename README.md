@@ -34,6 +34,8 @@ To access Django Admin, run `python manage.py createsuperuser`, then visit `/adm
 | `alice` | `alice@example.com` | `demo-pass-123` | Radiologist | MRN-1001–1003 |
 | `bob` | `bob@example.com` | `demo-pass-123` | Orthopedic Surgeon | MRN-2001–2002 |
 
+MRN-1003 and MRN-2002 use the ankle model; the other cases use the knee.
+
 Log in using either username or email and the corresponding password. All patient records are fictional.
 
 ## Features
@@ -41,7 +43,7 @@ Log in using either username or email and the corresponding password. All patien
 - **Authentication and profile:** Username/email login, logout, and a profile displaying name, username, email, and role. Users can edit their names.
 - **Case management:** Each clinician sees only assigned cases, with patient name, ID, age, status, a status badge and a Review button.
 - **Owner-only access:** Case details, review updates, marker operations, and history are restricted server-side to the assigned clinician. Unauthorized case access returns 404 without confirming the case exists.
-- **Interactive 3D viewer:** BodyParts3D knee anatomy with rotate, zoom, pan, reset, individual bone visibility, opacity adjustment, and click-to-place markers.
+- **Interactive 3D viewer:** BodyParts3D knee and ankle anatomy with rotate, zoom, pan, reset, individual bone visibility, opacity adjustment, and click-to-place markers.
 - **Persistence and history:** Notes, status, and markers persist in SQLite across sessions. Case changes record the acting user, previous and updated values, and timestamp. Marker events are retained but excluded from the visible clinical change history.
 - **Testing and CI:** Django tests cover authentication, authorization, CSRF, validation, persistence, and cross-user isolation. GitHub Actions runs tests on pull requests.
 - **Clinical interface:** A single stylesheet (`static/css/app.css`) gives every page a consistent layout: card-based pages, colored status badges, the 3D viewer beside its tools, a timeline-style change history, and a "Saved." confirmation next to the review form.
@@ -55,8 +57,8 @@ Log in using either username or email and the corresponding password. All patien
 - **Model-space markers:** Marker coordinates are stored relative to the knee model and transformed into world coordinates for display.
 - **Offline-ready viewer:** Three.js 0.170.0 and anatomical OBJ assets are vendored locally. Simplified geometry provides a fallback if anatomical files fail to load.
 - **Development workflow:** GitHub issues, feature branches, pull requests, and CI-supported testing.
-- **Anatomy models per case:** Each case links to an `AnatomyModel` row that stores only a folder name under `static/models/`, never the mesh files themselves. All demo cases use the generic knee; adding a model means adding a folder with the same part files and one admin row.
-- **Admin for data entry:** Run `python manage.py createsuperuser`, then use `/admin/` to add clinicians (with role) and cases, and to assign each case to a clinician and an anatomy model.
+- **Anatomy models per case:** Each case links to an `AnatomyModel` row that stores a folder under `static/models/` and its part names, never the mesh files themselves. The viewer builds its part toggles from that list, and the server only accepts markers on that model's parts. Adding a model means adding a folder of OBJ files and one admin row.
+- **Admin for data entry:** After `python manage.py createsuperuser`, `/admin/` is used to add clinicians (with role) and cases, and to assign each case to a clinician and an anatomy model.
 
 ## Limitations and Improvements
 
@@ -68,7 +70,7 @@ Future work would include uploading patient-specific scans into protected per-ca
 
 ## Credits and Licensing
 
-- **Anatomical meshes:** [BodyParts3D](https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Uses generic femur, tibia, fibula, and patella anatomy—not patient scans.
+- **Anatomical meshes:** [BodyParts3D](https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/README_e.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Uses generic right femur, tibia, fibula, patella, talus, and calcaneus anatomy.
 - **3D rendering:** [Three.js](https://threejs.org/), MIT License.
 - **Patient data:** Fictional demonstration records only.
 
