@@ -46,7 +46,6 @@ def case_detail(request, pk):
         {"case": case, "form": form, "events": events},
     )
 
-ALLOWED_PARTS = {"", "Femur", "Tibia", "Fibula", "Patella", "Cartilage"}
 MAX_MARKERS = 100
 def marker_json(marker):
     return {
@@ -69,7 +68,7 @@ def case_markers(request, pk):
             part = str(data.get("part", ""))[:50]
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)
-        if part not in ALLOWED_PARTS:
+        if part not in {"", "Cartilage", *case.part_names}:
             return JsonResponse({"error": "Unknown part."}, status=400)
         if not all(math.isfinite(value) for value in (x, y, z)):
             return JsonResponse({"error": "Send x, y and z as numbers."}, status=400)

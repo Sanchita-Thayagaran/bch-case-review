@@ -17,7 +17,7 @@ DEMO_USERS = [
         "cases": [
             ("Jordan Miles", "MRN-1001", 12),
             ("Priya Shah", "MRN-1002", 8),
-            ("Leo Turner", "MRN-1003", 15),
+            ("Leo Turner", "MRN-1003", 15, "ankle"),
         ],
     },
     {
@@ -28,7 +28,7 @@ DEMO_USERS = [
         "role": "Orthopedic Surgeon",
         "cases": [
             ("Maya Chen", "MRN-2001", 10),
-            ("Sam Ortiz", "MRN-2002", 6),
+            ("Sam Ortiz", "MRN-2002", 6, "ankle"),
         ],
     },
 ]
@@ -42,9 +42,16 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("seed_demo is for development only")
         User = get_user_model()
-        knee, _ = AnatomyModel.objects.get_or_create(
-            folder="knee", defaults={"name": "Knee (BodyParts3D, generic)"}
-        )
+        anatomy = {
+            "knee": AnatomyModel.objects.update_or_create(
+                folder="knee",
+                defaults={"name": "Knee (BodyParts3D, generic)", "parts": "Femur,Tibia,Fibula,Patella"},
+            )[0],
+            "ankle": AnatomyModel.objects.update_or_create(
+                folder="ankle",
+                defaults={"name": "Ankle (BodyParts3D, generic)", "parts": "Tibia,Fibula,Talus,Calcaneus"},
+            )[0],
+        }
         for data in DEMO_USERS:
             user, _ = User.objects.update_or_create(
                 username=data["username"],
@@ -57,9 +64,9 @@ class Command(BaseCommand):
             )
             user.set_password(DEMO_PASSWORD)
             user.save()
-            for name, mrn, age in data["cases"]:
+            for name, mrn, age, *model in data["cases"]:
                 Case.objects.update_or_create(
                     mrn=mrn,
-                    defaults={"owner": user, "patient_name": name, "age": age, "anatomy_model": knee},
+                    defaults={"owner": user, "patient_name": name, "age": age, "anatomy_model": anatomy[model[0] if model else "knee"]},
                 )
         self.stdout.write(self.style.SUCCESS("Demo data ready."))
