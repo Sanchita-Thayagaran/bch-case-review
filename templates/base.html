@@ -1,28 +1,25 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Case Review{% endblock %}</title>
-  <style>
-    body { font-family: system-ui, sans-serif; margin: 0; color: #1f2933; }
-        header { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; 
-          padding: 12px 24px; background: #0b4f71; color: white; }
-    header a, header button { color: white; background: none; border: none;
-             font: inherit; cursor: pointer; text-decoration: none; margin-left: 16px; }
-    main { max-width: 960px; margin: 24px auto; padding: 0 24px; }
-    .error { color: #b42318; }
-    @media (max-width: 600px) { header a, header button { margin-left: 0; margin-right: 12px; } }
-  </style>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
-  <header>
-    <strong>Case Review</strong>
+  <header class="site-header">
+    <a class="brand" href="{% if user.is_authenticated %}{% url 'case_list' %}{% else %}{% url 'login' %}{% endif %}">
+      <span class="brand-mark" aria-hidden="true">CR</span>
+      <span>
+        <span class="brand-name">Case Review</span><br>
+        <span class="brand-sub">Orthopedic imaging review</span>
+      </span>
+    </a>
     {% if user.is_authenticated %}
-      <nav>
-        <a href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}</a>
+      <nav class="site-nav">
         <a href="{% url 'case_list' %}">My cases</a>
-        <form method="post" action="{% url 'logout' %}" style="display:inline">
+        <a class="user-chip" href="{% url 'profile' %}">{{ user.get_full_name|default:user.username }}{% if user.role %}<small>{{ user.role }}</small>{% endif %}</a>
+        <form method="post" action="{% url 'logout' %}">
           {% csrf_token %}
           <button type="submit">Log out</button>
         </form>
@@ -30,7 +27,7 @@
     {% endif %}
   </header>
     <main>
-    {% for m in messages %}<p role="status">{{ m }}</p>{% endfor %}
+    {% block messages %}{% for m in messages %}<p class="flash" role="status">{{ m }}</p>{% endfor %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
 </body>

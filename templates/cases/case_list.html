@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% block title %}My cases{% endblock %}
 {% block content %}
-<h2>My cases</h2>
+<h1 class="page-title">My cases</h1>
+<p class="page-sub">Cases assigned to you for review.</p>
+<div class="card">
 {% if cases %}
+<div class="table-wrap">
 <table>
   <thead>
     <tr><th>Patient name</th><th>Patient ID</th><th>Age</th><th>Status</th><th></th></tr>
@@ -12,13 +16,15 @@
       <td>{{ case.patient_name }}</td>
       <td>{{ case.mrn }}</td>
       <td>{{ case.age }}</td>
-      <td>{{ case.get_status_display }}</td>
-      <td><a href="{% url 'case_detail' case.pk %}">Review</a></td>
+      <td><span class="badge badge-{{ case.status }}">{{ case.get_status_display }}</span></td>
+      <td class="actions"><a class="btn" href="{% url 'case_detail' case.pk %}">Review</a></td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% else %}
 <p>You have no cases yet.</p>
 {% endif %}
+</div>
 {% endblock %}

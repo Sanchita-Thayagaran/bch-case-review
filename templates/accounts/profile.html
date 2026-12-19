@@ -1,19 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-  <h1>Your profile</h1>
-  {% for message in messages %}
-    <p>{{ message }}</p>
-  {% endfor %}
-
-  <p>Name: {{ user.get_full_name|default:"Not set" }}</p>
-  <p>Username: {{ user.username }}</p>
-  <p>Email: {{ user.email|default:"Not set" }}</p>
-  <p>Role: {{ user.role|default:"Not set" }}</p>
-  
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save</button>
-  </form>
+  <h1 class="page-title">Your profile</h1>
+  <p class="page-sub">Your account details.</p>
+  <div class="two-col">
+    <div class="card">
+      <h2>Details</h2>
+      <dl class="details">
+        <dt>Name</dt><dd>{{ user.get_full_name|default:"Not set" }}</dd>
+        <dt>Username</dt><dd>{{ user.username }}</dd>
+        <dt>Email</dt><dd>{{ user.email|default:"Not set" }}</dd>
+        <dt>Role</dt><dd>{{ user.role|default:"Not set" }}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Edit name</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save</button>
+      </form>
+    </div>
+  </div>
 {% endblock %}
