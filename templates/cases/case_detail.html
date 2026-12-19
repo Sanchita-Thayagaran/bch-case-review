@@ -1,39 +1,57 @@
 {% extends "base.html" %}
 {% load static %}
+{% block messages %}{% endblock %}
 {% block content %}
-<h1>{{ case.patient_name }}</h1>
-<p>Patient ID: {{ case.mrn }}</p>
-<p>Age: {{ case.age }}</p>
-<p>Status: {{ case.get_status_display }}</p>
+<p><a href="{% url 'case_list' %}">&larr; Back to my cases</a></p>
+<div class="card patient-strip">
+  <div><span class="label">Patient</span><h1 class="page-title">{{ case.patient_name }}</h1></div>
+  <p><span class="label">Patient ID</span><span class="value">{{ case.mrn }}</span></p>
+  <p><span class="label">Age</span><span class="value">{{ case.age }}</span></p>
+  <p><span class="label">Status</span><span class="badge badge-{{ case.status }}">{{ case.get_status_display }}</span></p>
+</div>
 
-<div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}" data-markers-url="{% url 'case_markers' case.pk %}"></div>
-<p id="viewer-status" role="status"></p>
-<button type="button" id="reset-view">Reset view</button>
-<div id="tools">
+<div class="viewer-layout">
+  <div class="card">
+    <div id="viewer" role="img" aria-label="Interactive 3D knee model" data-model-url="{% static 'models/knee/' %}" data-markers-url="{% url 'case_markers' case.pk %}"></div>
+    <p id="viewer-status" role="status"></p>
+    <p class="hint">Drag to rotate, scroll to zoom, right-drag to pan.</p>
+  </div>
+  <div class="card tools-panel">
+    <h2>Viewer tools</h2>
+    <button type="button" id="reset-view">Reset view</button>
+    <div id="tools">
   <fieldset id="parts"><legend>Show parts</legend></fieldset>
   <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100" autocomplete="off"></label>
   <label><input type="checkbox" id="marker-mode" autocomplete="off"> Place markers</label>
   <button type="button" id="clear-markers">Clear markers</button>
 </div>
-<p>Drag to rotate, scroll to zoom, right-drag to pan.</p>
-<h2>Review</h2>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Save</button>
-</form>
-<h2>Change history</h2>
-{% if events %}
-<ul id="history">
-  {% for e in events %}
-  <li>{{ e.created_at|date:"M j, Y g:i A" }}: {{ e.user.get_full_name|default:e.user.username }} changed {{ e.field }} from "{{ e.old_value }}" to "{{ e.new_value }}"</li>
-  {% endfor %}
-</ul>
-{% else %}
-<p>No changes yet.</p>
-{% endif %}
-<p><small>Generic knee model, not this patient's scan. Bone models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.</small></p>
-<p><a href="{% url 'case_list' %}">Back to my cases</a></p>
+  </div>
+</div>
+
+<div class="two-col">
+    <div class="card" id="review">
+    <h2>Review</h2>
+    {% for m in messages %}<p class="flash" role="status">{{ m }}</p>{% endfor %}
+    <form method="post" action="#review">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Save</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Change history</h2>
+    {% if events %}
+    <ul id="history">
+      {% for e in events %}
+      <li><time>{{ e.created_at|date:"M j, Y g:i A" }}</time>{{ e.user.get_full_name|default:e.user.username }} changed {{ e.field }} from "{{ e.old_value|default:"(empty)" }}" to "{{ e.new_value|default:"(empty)" }}"</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>No changes yet.</p>
+    {% endif %}
+  </div>
+</div>
+<p class="credit">Generic knee model, not this patient's scan. Bone models: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.</p>
 
 <script type="importmap">
 {
