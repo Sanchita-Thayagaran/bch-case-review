@@ -9,7 +9,7 @@ from cases.history import record_event
 from django.test import Client
 from .models import Case
 from cases.models import Case
-from .models import CaseEvent, Marker
+from .models import AnatomyModel, CaseEvent, Marker
 
 User = get_user_model()
 @override_settings(DEBUG=True)
@@ -348,3 +348,22 @@ class ReviewPolishTests(TestCase):
         response = self.save()
         self.assertContains(response, f'to "{label}"')
         self.assertNotContains(response, 'to "in_review"')
+
+class AnatomyModelTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="fran", password="pass-12345")
+        self.client.login(username="fran", password="pass-12345")
+
+    def test_case_without_model_uses_knee(self):
+        case = Case.objects.create(owner=self.user, patient_name="No Model", mrn="MRN-9101", age=9)
+        response = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertContains(response, "/static/models/knee/")
+
+    def test_case_loads_its_own_model_folder(self):
+        hip = AnatomyModel.objects.create(name="Hip", folder="hip")
+        case = Case.objects.create(
+            owner=self.user, patient_name="Hip Case", mrn="MRN-9102", age=11, anatomy_model=hip
+        )
+        response = self.client.get(reverse("case_detail", args=[case.pk]))
+        self.assertContains(response, "/static/models/hip/")
+        self.assertNotContains(response, "/static/models/knee/")

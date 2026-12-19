@@ -3,8 +3,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.conf import settings
 from django.core.management.base import CommandError
-
-from cases.models import Case
+from cases.models import AnatomyModel, Case
 
 DEMO_PASSWORD = "demo-pass-123" 
 
@@ -43,6 +42,9 @@ class Command(BaseCommand):
         if not settings.DEBUG:
             raise CommandError("seed_demo is for development only")
         User = get_user_model()
+        knee, _ = AnatomyModel.objects.get_or_create(
+            folder="knee", defaults={"name": "Knee (BodyParts3D, generic)"}
+        )
         for data in DEMO_USERS:
             user, _ = User.objects.update_or_create(
                 username=data["username"],
@@ -58,6 +60,6 @@ class Command(BaseCommand):
             for name, mrn, age in data["cases"]:
                 Case.objects.update_or_create(
                     mrn=mrn,
-                    defaults={"owner": user, "patient_name": name, "age": age},
+                    defaults={"owner": user, "patient_name": name, "age": age, "anatomy_model": knee},
                 )
         self.stdout.write(self.style.SUCCESS("Demo data ready."))

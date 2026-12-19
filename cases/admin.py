@@ -1,9 +1,9 @@
 from django.contrib import admin
-from .models import Case, CaseEvent
+from .models import AnatomyModel, Case, CaseEvent
 
 @admin.register(Case)
 class CaseAdmin(admin.ModelAdmin):
-    list_display = ["patient_name", "mrn", "age", "owner", "status"]
+    list_display = ["patient_name", "mrn", "age", "owner", "status","anatomy_model"]
 
 @admin.register(CaseEvent)
 class CaseEventAdmin(admin.ModelAdmin):
@@ -15,3 +15,7 @@ class CaseEventAdmin(admin.ModelAdmin):
         return False
     def has_delete_permission(self, request, obj=None):
         return False
+
+@admin.register(AnatomyModel)
+class AnatomyModelAdmin(admin.ModelAdmin):
+    list_display = ["name", "folder"]
