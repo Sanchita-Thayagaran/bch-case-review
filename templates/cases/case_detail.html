@@ -22,6 +22,18 @@
     <div id="tools">
   <fieldset id="parts"><legend>Show parts</legend></fieldset>
   <label>Opacity <input type="range" id="opacity" min="10" max="100" value="100" autocomplete="off"></label>
+  <fieldset id="cutting">
+    <legend>Cutting plane</legend>
+    <label><input type="checkbox" id="cut-enable" autocomplete="off"> Enable cutting plane</label>
+    <label>Axis
+      <select id="cut-axis" autocomplete="off" disabled>
+        <option value="y" selected>Long axis (top to bottom)</option>
+        <option value="x">Left to right</option>
+        <option value="z">Front to back</option>
+      </select>
+    </label>
+    <label>Position <input type="range" id="cut-position" min="0" max="100" value="50" autocomplete="off" disabled aria-label="Cutting plane position"></label>
+  </fieldset>
   <label><input type="checkbox" id="marker-mode" autocomplete="off"> Place markers</label>
   <button type="button" id="clear-markers">Clear markers</button>
 </div>
@@ -61,5 +73,5 @@
   }
 }
 </script>
-<script type = "module" src = "{% static 'js/viewer.js' %}"></script>
+<script type = "module" src = "{% static 'js/viewer.js' %}?v=2"></script>
 {% endblock %}

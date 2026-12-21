@@ -133,6 +133,10 @@ td.actions { text-align: right; }
 #parts legend { font-weight: 600; padding: 0 4px; }
 #parts label { display: block; font-weight: 400; }
 #opacity { width: 100%; }
+#cutting { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 0; }
+#cutting legend { font-weight: 600; padding: 0 4px; }
+#cutting label { display: block; font-weight: 400; }
+#cut-position, #cut-axis { width: 100%; }
 .hint { font-size: 13px; color: var(--muted); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .two-col .card { margin-bottom: 0; }

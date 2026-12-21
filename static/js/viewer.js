@@ -46,8 +46,15 @@ scene.add(light);
 const knee = new THREE.Group();
 scene.add(knee);
 
+// Non-destructive cutting plane: a material-level clipping plane hides geometry
+// on one side at render time. The OBJ files and meshes are never modified.
+// `clipPlanes` is shared by every material; it is empty (no clipping) until enabled.
+renderer.localClippingEnabled = true;
+const clipPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const clipPlanes = [];
+
 function makeMaterial(color) {
-  return new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide });
+  return new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, clippingPlanes: clipPlanes });
 }
 
 async function loadBones() {
@@ -105,7 +112,7 @@ document.getElementById("reset-view").addEventListener("click", () => {
 const markers = new THREE.Group();
 scene.add(markers);
 const markerGeometry = new THREE.SphereGeometry(0.08, 16, 16);
-const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xe53935 });
+const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xe53935, clippingPlanes: clipPlanes });
 const markersUrl = container.dataset.markersUrl;
 const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
 let usingFallback = false;
@@ -182,6 +189,45 @@ function applyOpacity() {
   });
 }
 opacity.addEventListener("input", applyOpacity);
+
+// Cutting plane controls. Must run after fitModel(), so the bounds are final.
+// The plane lives in world space; the slider spans the model's bounds on the chosen axis.
+function setupCutting() {
+  const enable = document.getElementById("cut-enable");
+  const axisSelect = document.getElementById("cut-axis");
+  const slider = document.getElementById("cut-position");
+  const bounds = new THREE.Box3().setFromObject(knee);
+  const size = bounds.getSize(new THREE.Vector3());
+  const helper = new THREE.PlaneHelper(clipPlane, Math.max(size.x, size.y, size.z) * 1.2, 0x1e88e5);
+  helper.visible = false;
+  scene.add(helper);
+
+  function updatePlane() {
+    const axis = axisSelect.value;
+    const t = slider.value / 100;
+    const position = bounds.min[axis] + (bounds.max[axis] - bounds.min[axis]) * t;
+    clipPlane.normal.set(0, 0, 0);
+    clipPlane.normal[axis] = 1;
+    // Keeps everything with coordinate >= position on the chosen axis.
+    clipPlane.constant = -position;
+  }
+
+  function applyEnabled() {
+    const on = enable.checked;
+    axisSelect.disabled = !on;
+    slider.disabled = !on;
+    helper.visible = on;
+    clipPlanes.length = 0;
+    if (on) clipPlanes.push(clipPlane);
+    scene.traverse((o) => { if (o.isMesh && o.material && o !== helper) o.material.needsUpdate = true; });
+    updatePlane();
+  }
+
+  enable.addEventListener("change", applyEnabled);
+  axisSelect.addEventListener("change", updatePlane);
+  slider.addEventListener("input", updatePlane);
+  applyEnabled();
+}
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -293,6 +339,7 @@ loadBones()
     fitModel();
     buildPartToggles();
     applyOpacity();
+    setupCutting();
     if (!usingFallback) {
       loadMarkers().catch((error) => {
         console.warn(error);
