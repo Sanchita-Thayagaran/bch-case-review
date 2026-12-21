@@ -272,7 +272,10 @@ renderer.domElement.addEventListener("pointerup", (event) => {
   raycaster.setFromCamera(pointer, camera);
   // Raycaster ignores .visible, so only test the parts that are shown.
   const visibleParts = knee.children.filter((part) => part.visible);
-  const hits = raycaster.intersectObjects(visibleParts, true);
+  const hits = raycaster.intersectObjects(visibleParts, true)
+  
+    .filter((h) => clipPlanes.length === 0 || 
+    clipPlane.distanceToPoint(h.point) >= 0);
   if (hits.length === 0) return;
   const point = hits[0].point.clone();
   const part = partOf(hits[0].object);
